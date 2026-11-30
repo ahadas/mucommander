@@ -10,12 +10,14 @@ buildscript {
 plugins {
     id 'java'
     id 'org.ajoberstar.grgit' version '5.0.0'
-    id 'edu.sc.seis.launch4j' version '2.5.4'
+    id 'edu.sc.seis.launch4j' version '4.0.0'
 }
 
-// This is the only syntax that appears to work for a local plugin
-// TODO: replace this with an official release of gradle-macappbundle
-apply plugin: 'edu.sc.seis.macAppBundle'
+// TODO: the vendored macAppBundle plugin (libs/mucommander-gradle-macappbundle.jar) is
+// incompatible with Gradle 9 (uses removed Convention APIs: fileMode closure-style config,
+// project.targetCompatibility). Disabled for now, which disables the noarch DMG (createDmg
+// task). Re-enable once the plugin is patched/re-vendored for Gradle 9.
+// apply plugin: 'edu.sc.seis.macAppBundle'
 
 ext {
     // Open the Git repository in the project's root directory.
@@ -48,7 +50,12 @@ allprojects {
     ext.release = 'snapshot'
     configurations {
         comprise
-        compileOnly.extendsFrom comprise
+    }
+    afterEvaluate {
+        def compileOnly = configurations.findByName('compileOnly')
+        if (compileOnly != null) {
+            compileOnly.extendsFrom(configurations.comprise)
+        }
     }
 }
 
@@ -770,7 +777,7 @@ tasks.register('createJpmsPackaging') {
 launch4j {
     icon = "$projectDir/package/windows/mucommander.ico"
     mainClassName = "com.mucommander.main.muCommander"
-    jar = "${project.tasks.jar.archiveFileName.get()}"
+    jarTask = tasks.jar
     productName = "muCommander"
     companyName = "Arik Hadas"
     version = project.version
@@ -783,11 +790,10 @@ launch4j {
     headerType = "gui"
     jreMinVersion = "1.8"
     if (project.ext.bundleJRE) {
-        bundledJre64Bit = true
+        requires64Bit = true
         bundledJrePath = "jre"
     } else {
         bundledJrePath = '%JAVA_HOME%'
-        bundledJreAsFallback = true
     }
     outfile = "mucommander.exe"
 }
@@ -1209,8 +1215,11 @@ tasks.register('msi', Exec) {
                 '--win-menu-group', "muCommander"
 }
 
-configurations.default.canBeResolved=true
-
+// TODO: configurations.default.canBeResolved=true and the macAppBundle {} config below are
+// only needed by the (currently disabled, see the `apply plugin` TODO above) macAppBundle
+// plugin. Also, setCanBeResolved on the 'default' configuration was removed in Gradle 9.
+// configurations.default.canBeResolved=true
+/*
 macAppBundle {
     appName = "muCommander"
     dmgName = 'mucommander-'+project.version+'-'+project.ext.release+'-noarch'
@@ -1297,3 +1306,4 @@ macAppBundle {
     javaExtrasList.add("--add-opens")
     javaExtrasList.add("java.base/sun.net.www.protocol.https=ALL-UNNAMED")
 }
+*/
