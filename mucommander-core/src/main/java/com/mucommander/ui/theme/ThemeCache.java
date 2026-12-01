@@ -18,6 +18,8 @@
 package com.mucommander.ui.theme;
 
 import com.formdev.flatlaf.util.UIScale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.plaf.UIResource;
 import java.awt.Color;
@@ -31,7 +33,8 @@ import java.util.WeakHashMap;
  * @author Mariusz Jakubowski
  */
 public class ThemeCache implements ThemeListener {
-    
+    private static final Logger LOGGER = LoggerFactory.getLogger(ThemeCache.class);
+
     // - Color definitions -----------------------------------------------------------
     // -------------------------------------------------------------------------------
     public static Color[][][] foregroundColors;
@@ -389,11 +392,23 @@ public class ThemeCache implements ThemeListener {
      * @return the scaled font, or the given font if it requires no scaling
      */
     public static Font scaleTableFont(Font font) {
-        if (font == null || font instanceof UIResource)
+        if (font == null) {
+            LOGGER.debug("File table font is null, nothing to scale");
+            return null;
+        }
+
+        float userScaleFactor = UIScale.getUserScaleFactor();
+        if (font instanceof UIResource) {
+            LOGGER.debug("File table font '{}' {}pt left unscaled: provided by look&feel default (UIResource), userScaleFactor={}, systemScalingEnabled={}",
+                    font.getFontName(), font.getSize(), userScaleFactor, UIScale.isSystemScalingEnabled());
             return font;
+        }
 
         int scaledSize = UIScale.scale(font.getSize());
-        return scaledSize == font.getSize() ? font : font.deriveFont((float) scaledSize);
+        Font scaledFont = scaledSize == font.getSize() ? font : font.deriveFont((float) scaledSize);
+        LOGGER.debug("File table font '{}': {}pt -> {}pt (userScaleFactor={}, systemScalingEnabled={}, UIResource=false)",
+                font.getFontName(), font.getSize(), scaledFont.getSize(), userScaleFactor, UIScale.isSystemScalingEnabled());
+        return scaledFont;
     }
 	
 }

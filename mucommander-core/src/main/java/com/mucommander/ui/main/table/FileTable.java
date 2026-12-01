@@ -74,6 +74,7 @@ import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -1832,10 +1833,14 @@ public class FileTable extends JTable implements MouseListener, MouseMotionListe
     public void fontChanged(FontChangedEvent event) {
         if(event.getFontId() == Theme.FILE_TABLE_FONT) {
             // Changes filename editor's font
-            filenameEditor.filenameField.setFont(ThemeCache.scaleTableFont(event.getFont()));
+            Font editorFont = ThemeCache.scaleTableFont(event.getFont());
+            filenameEditor.filenameField.setFont(editorFont);
+            LOGGER.debug("File table font changed: event font '{}' {}pt, filename editor font {}pt, row height {}",
+                    event.getFont().getFontName(), event.getFont().getSize(), editorFont.getSize(), getRowHeight());
 
             // Recalculate row height, revalidate and repaint the table
             setRowHeight();
+            LOGGER.debug("File table row height after recalculation: {}", getRowHeight());
         }
     }
 
