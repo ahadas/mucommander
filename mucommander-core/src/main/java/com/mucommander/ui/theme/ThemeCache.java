@@ -26,9 +26,6 @@ import javax.swing.UIManager;
 import javax.swing.plaf.UIResource;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.GraphicsConfiguration;
-import java.awt.GraphicsEnvironment;
-import java.awt.Toolkit;
 import java.util.WeakHashMap;
 
 
@@ -406,7 +403,7 @@ public class ThemeCache implements ThemeListener {
         }
 
         float userScaleFactor = UIScale.getUserScaleFactor();
-        float displayScaleFactor = getDisplayScaleFactor();
+        float displayScaleFactor = UIScaling.getDisplayScaleFactor();
         float scaleFactor = Math.max(userScaleFactor, displayScaleFactor);
 
         if (font instanceof UIResource && isFlatLafActive()) {
@@ -420,36 +417,6 @@ public class ThemeCache implements ThemeListener {
         LOGGER.debug("File table font '{}': {}pt -> {}pt (userScaleFactor={}, displayScaleFactor={}, UIResource={})",
                 font.getFontName(), font.getSize(), scaledFont.getSize(), userScaleFactor, displayScaleFactor, font instanceof UIResource);
         return scaledFont;
-    }
-
-    /**
-     * Returns the display scale factor that the JVM does not apply to window contents itself.
-     * <p>
-     * If AWT is already scaling windows (JEP 263, e.g. Retina or Windows DPI awareness), the factor
-     * is 1 because every component, this font included, is scaled when painted. Otherwise the scale
-     * reported by the desktop is used: on GNOME, the {@code gnome.Xft/DPI} desktop property, relative
-     * to 96 DPI.
-     * </p>
-     */
-    private static float getDisplayScaleFactor() {
-        try {
-            GraphicsConfiguration configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
-                    .getDefaultScreenDevice().getDefaultConfiguration();
-            if (configuration.getDefaultTransform().getScaleX() > 1.0)
-                // AWT already scales window contents, scaling the font as well would scale it twice.
-                return 1f;
-        } catch (Exception e) {
-            LOGGER.debug("Could not determine the AWT scale factor", e);
-        }
-
-        Object xftDpi = Toolkit.getDefaultToolkit().getDesktopProperty("gnome.Xft/DPI");
-        if (xftDpi instanceof Integer) {
-            int dpi = ((Integer) xftDpi) / 1024;
-            if (dpi > 96)
-                return dpi / 96f;
-        }
-
-        return 1f;
     }
 
     private static boolean isFlatLafActive() {

@@ -28,6 +28,9 @@ import com.mucommander.commons.file.FileFactory;
 import com.mucommander.commons.file.icon.FileIconProvider;
 import com.mucommander.commons.runtime.OsFamily;
 import com.mucommander.conf.SystemIconsPolicy;
+import com.mucommander.ui.theme.UIScaling;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * <code>FileIcons</code> provides several methods to retrieve file icons for a given file:
@@ -51,6 +54,7 @@ import com.mucommander.conf.SystemIconsPolicy;
  * @author Maxence Bernard
  */
 public class FileIcons {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FileIcons.class);
 
     /** Default icon scale factor (no rescaling) */
     public final static float DEFAULT_SCALE_FACTOR = 1.0f;
@@ -271,11 +275,15 @@ public class FileIcons {
      * @throws IllegalArgumentException if factor is lower or equal to 0
      */
     public static void setScaleFactor(float factor) {
-        if(scaleFactor<=0)
+        if(factor<=0)
             throw new IllegalArgumentException("Scale factor must be greater than 0, ("+factor+")");
 
-        scaleFactor = factor;
+        // Scale the user-chosen size by the UI scale, so that file icons follow theme fonts and the display scaling
+        float uiScaleFactor = UIScaling.getScaleFactor();
+        scaleFactor = factor * uiScaleFactor;
         iconDimension = new Dimension((int)(BASE_ICON_DIMENSION *scaleFactor), (int)(BASE_ICON_DIMENSION*scaleFactor));
+        LOGGER.debug("File icon scale factor: {} x UI scale {} = {}, icon dimension {}",
+                factor, uiScaleFactor, scaleFactor, iconDimension);
     }
 
 
