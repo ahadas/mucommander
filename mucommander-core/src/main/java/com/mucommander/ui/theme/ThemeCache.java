@@ -17,6 +17,9 @@
 
 package com.mucommander.ui.theme;
 
+import com.formdev.flatlaf.util.UIScale;
+
+import javax.swing.plaf.UIResource;
 import java.awt.Color;
 import java.awt.Font;
 import java.util.WeakHashMap;
@@ -114,7 +117,7 @@ public class ThemeCache implements ThemeListener {
 
         unmatchedForeground                                = ThemeManager.getCurrentColor(Theme.FILE_TABLE_UNMATCHED_FOREGROUND_COLOR);
         unmatchedBackground                                = ThemeManager.getCurrentColor(Theme.FILE_TABLE_UNMATCHED_BACKGROUND_COLOR);
-        tableFont                                          = ThemeManager.getCurrentFont(Theme.FILE_TABLE_FONT);
+        tableFont                                          = scaleTableFont(ThemeManager.getCurrentFont(Theme.FILE_TABLE_FONT));
 
         activeOutlineColor                                 = ThemeManager.getCurrentColor(Theme.FILE_TABLE_SELECTED_OUTLINE_COLOR);
         inactiveOutlineColor                               = ThemeManager.getCurrentColor(Theme.FILE_TABLE_INACTIVE_SELECTED_OUTLINE_COLOR);
@@ -366,12 +369,31 @@ public class ThemeCache implements ThemeListener {
     public void fontChanged(FontChangedEvent event) {
     	switch (event.getFontId()) {
     	case Theme.FILE_TABLE_FONT:
-    		tableFont = event.getFont();
+    		tableFont = scaleTableFont(event.getFont());
     		break;
    		default:
    		    return;
      	}
     	fireFontChanged(event);
+    }
+
+    /**
+     * Scales a theme-defined font by FlatLaf's user scale factor, so that the file table font follows
+     * FlatLaf's UI scaling (e.g. {@code flatlaf.uiScale}) like the rest of the application.
+     * <p>
+     * Fonts that originate from the look&amp;feel's default values are {@link UIResource}s and are
+     * already scaled by FlatLaf, so they are returned untouched to avoid scaling them twice.
+     * </p>
+     *
+     * @param font font to scale, may be <code>null</code>
+     * @return the scaled font, or the given font if it requires no scaling
+     */
+    public static Font scaleTableFont(Font font) {
+        if (font == null || font instanceof UIResource)
+            return font;
+
+        int scaledSize = UIScale.scale(font.getSize());
+        return scaledSize == font.getSize() ? font : font.deriveFont((float) scaledSize);
     }
 	
 }

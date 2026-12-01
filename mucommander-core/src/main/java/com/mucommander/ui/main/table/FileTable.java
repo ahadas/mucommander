@@ -50,6 +50,7 @@ import com.mucommander.ui.quicksearch.QuickSearch;
 import com.mucommander.ui.theme.ColorChangedEvent;
 import com.mucommander.ui.theme.FontChangedEvent;
 import com.mucommander.ui.theme.Theme;
+import com.mucommander.ui.theme.ThemeCache;
 import com.mucommander.ui.theme.ThemeListener;
 import com.mucommander.ui.theme.ThemeManager;
 import org.slf4j.Logger;
@@ -1831,7 +1832,7 @@ public class FileTable extends JTable implements MouseListener, MouseMotionListe
     public void fontChanged(FontChangedEvent event) {
         if(event.getFontId() == Theme.FILE_TABLE_FONT) {
             // Changes filename editor's font
-            filenameEditor.filenameField.setFont(event.getFont());
+            filenameEditor.filenameField.setFont(ThemeCache.scaleTableFont(event.getFont()));
 
             // Recalculate row height, revalidate and repaint the table
             setRowHeight();
