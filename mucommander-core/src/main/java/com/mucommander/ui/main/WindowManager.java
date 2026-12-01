@@ -110,11 +110,13 @@ public class WindowManager implements WindowListener, ConfigurationListener {
         
         // Sets custom lookAndFeel if different from current lookAndFeel
         String lnfName = MuConfigurations.getPreferences().getVariable(MuPreference.LOOK_AND_FEEL);
+        LOGGER.debug("Look & feel preference: '{}', current look & feel: {}", lnfName, getLookAndFeelClassName());
         if(lnfName!=null && !lnfName.equals(UIManager.getLookAndFeel().getName()))
             setLookAndFeel(lnfName);
 
         if(lnfName == null)
             LOGGER.debug("Could load look'n feel from preferences");
+        LOGGER.debug("Look & feel after applying preferences: {}", getLookAndFeelClassName());
         
         MuConfigurations.addPreferencesListener(this);
 
@@ -280,6 +282,7 @@ public class WindowManager implements WindowListener, ConfigurationListener {
             currentThread.setContextClassLoader(ExtensionManager.getClassLoader());
 
             var currentLaF = UIManager.getLookAndFeel();
+            LOGGER.debug("Setting look & feel to '{}', current: {}", lnfName, getLookAndFeelClassName());
             try {
                 if (currentLaF == null || !lnfName.equals(currentLaF.getClass().getName())) {
                     UIManager.setLookAndFeel(lnfName);
@@ -302,6 +305,8 @@ public class WindowManager implements WindowListener, ConfigurationListener {
             // Restores the contextual ClassLoader.
             currentThread.setContextClassLoader(oldLoader);
 
+            LOGGER.debug("Look & feel is now: {}", getLookAndFeelClassName());
+
             mainFrames.forEach(MainFrame::updateFileTablesHeaderRenderer);
             mainFrames.forEach(e -> {
                 SwingUtilities.updateComponentTreeUI(e.getJFrame());
@@ -309,6 +314,11 @@ public class WindowManager implements WindowListener, ConfigurationListener {
         } catch(Throwable e) {
             LOGGER.debug("Exception caught", e);
         }
+    }
+
+    private static String getLookAndFeelClassName() {
+        LookAndFeel lookAndFeel = UIManager.getLookAndFeel();
+        return lookAndFeel == null ? null : lookAndFeel.getClass().getName();
     }
 
 

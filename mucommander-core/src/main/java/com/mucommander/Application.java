@@ -59,6 +59,7 @@ import com.mucommander.ui.main.toolbar.ToolBarIO;
 import com.mucommander.utils.MuLogging;
 
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * The graphical application.
@@ -359,6 +360,8 @@ public class Application {
             if (isFirstBoot) {
                 try {
                     com.mucommander.ui.main.WindowManager.setDefaultLookAndFeel();
+                    String lnfClassName = UIManager.getLookAndFeel() == null ? null : UIManager.getLookAndFeel().getClass().getName();
+                    LOGGER.debug("First boot: look & feel set to " + lnfClassName);
                 } catch (Exception e) {
                     printError("Could not initialize look & feel", e, true);
                 }
