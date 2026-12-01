@@ -372,6 +372,7 @@ public class ThemeCache implements ThemeListener {
     public void fontChanged(FontChangedEvent event) {
     	switch (event.getFontId()) {
     	case Theme.FILE_TABLE_FONT:
+    		LOGGER.debug("Received file table font change event: '{}' {}pt", event.getFont().getFontName(), event.getFont().getSize());
     		tableFont = scaleTableFont(event.getFont());
     		break;
    		default:

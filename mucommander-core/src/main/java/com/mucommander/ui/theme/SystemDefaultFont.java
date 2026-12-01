@@ -17,11 +17,14 @@
 
 package com.mucommander.ui.theme;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.UIManager;
+import javax.swing.plaf.UIResource;
 import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-
-import javax.swing.UIManager;
 
 /**
  * {@link DefaultFont} implementation that maps to a system value.
@@ -44,6 +47,7 @@ import javax.swing.UIManager;
  * @author Nicolas Rinaudo
  */
 public class SystemDefaultFont extends DefaultFont implements PropertyChangeListener {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SystemDefaultFont.class);
     // - Instance fields -----------------------------------------------------------------------------------------------
     // -----------------------------------------------------------------------------------------------------------------
     /** Name of the {@link UIManager#getFont(Object)} font property} to query. */
@@ -75,7 +79,7 @@ public class SystemDefaultFont extends DefaultFont implements PropertyChangeList
     @Override
     public Font getFont(ThemeData data) {
         // If the font hasn't been identified yet...
-        if(font == null)
+        if(font == null) {
             // ... try to retrieve it from the UIManager.
             if((font = UIManager.getFont(property)) == null)
                 // If the current l&f didn't set the right property, attempt to retrieve it from a component of the
@@ -83,6 +87,11 @@ public class SystemDefaultFont extends DefaultFont implements PropertyChangeList
                 if((font = mapper.getComponent().getFont()) == null)
                     // If that failed, defaults to SansSerif (guaranteed to be supported by the VM).
                     font = Font.decode("SansSerif");
+
+            LOGGER.debug("Resolved system default font '{}' to '{}' {}pt (UIResource={}), current look&feel: {}",
+                    property, font.getFontName(), font.getSize(), font instanceof UIResource,
+                    UIManager.getLookAndFeel() == null ? null : UIManager.getLookAndFeel().getClass().getName());
+        }
 
         return font;
     }
@@ -94,7 +103,10 @@ public class SystemDefaultFont extends DefaultFont implements PropertyChangeList
     public void propertyChange(PropertyChangeEvent evt) {
         String name;
 
-        // Monitors changes to both the global look & feel and the target property and react to them if necessary. 
+        LOGGER.debug("UIManager property '{}' changed, re-evaluating system default font '{}'",
+                evt.getPropertyName(), property);
+
+        // Monitors changes to both the global look & feel and the target property and react to them if necessary.
         name = evt.getPropertyName().toLowerCase();
         if(name.equals("lookandfeel") || name.equalsIgnoreCase(property)) {
             Font oldFont;
@@ -105,8 +117,11 @@ public class SystemDefaultFont extends DefaultFont implements PropertyChangeList
             font    = null;
             font    = getFont(null);
 
-            if(!font.equals(oldFont))
+            if(!font.equals(oldFont)) {
+                LOGGER.debug("System default font '{}' changed from '{}' to '{}', notifying theme",
+                        property, oldFont, font);
                 notifyChange(font);
+            }
         }
     }
 }
