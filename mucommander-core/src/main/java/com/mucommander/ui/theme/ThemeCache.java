@@ -17,13 +17,18 @@
 
 package com.mucommander.ui.theme;
 
+import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.util.UIScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.UIManager;
 import javax.swing.plaf.UIResource;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
+import java.awt.Toolkit;
 import java.util.WeakHashMap;
 
 
@@ -382,11 +387,13 @@ public class ThemeCache implements ThemeListener {
     }
 
     /**
-     * Scales a theme-defined font by FlatLaf's user scale factor, so that the file table font follows
-     * FlatLaf's UI scaling (e.g. {@code flatlaf.uiScale}) like the rest of the application.
+     * Scales a theme-defined font so that the file table follows the UI scaling of the environment:
+     * FlatLaf's user scale factor (e.g. {@code flatlaf.uiScale}) and, when the JVM is not scaling
+     * windows itself, the desktop's display scale (e.g. GNOME's Xft DPI), which non-FlatLaf look &amp;
+     * feels such as Metal ignore.
      * <p>
-     * Fonts that originate from the look&amp;feel's default values are {@link UIResource}s and are
-     * already scaled by FlatLaf, so they are returned untouched to avoid scaling them twice.
+     * Fonts provided by FlatLaf's default values are {@link UIResource}s and are already scaled by
+     * FlatLaf, so they are returned untouched to avoid scaling them twice.
      * </p>
      *
      * @param font font to scale, may be <code>null</code>
@@ -399,17 +406,54 @@ public class ThemeCache implements ThemeListener {
         }
 
         float userScaleFactor = UIScale.getUserScaleFactor();
-        if (font instanceof UIResource) {
-            LOGGER.debug("File table font '{}' {}pt left unscaled: provided by look&feel default (UIResource), userScaleFactor={}, systemScalingEnabled={}",
-                    font.getFontName(), font.getSize(), userScaleFactor, UIScale.isSystemScalingEnabled());
+        float displayScaleFactor = getDisplayScaleFactor();
+        float scaleFactor = Math.max(userScaleFactor, displayScaleFactor);
+
+        if (font instanceof UIResource && isFlatLafActive()) {
+            LOGGER.debug("File table font '{}' {}pt left unscaled: provided by FlatLaf's defaults (UIResource), userScaleFactor={}, displayScaleFactor={}",
+                    font.getFontName(), font.getSize(), userScaleFactor, displayScaleFactor);
             return font;
         }
 
-        int scaledSize = UIScale.scale(font.getSize());
+        int scaledSize = Math.round(font.getSize() * scaleFactor);
         Font scaledFont = scaledSize == font.getSize() ? font : font.deriveFont((float) scaledSize);
-        LOGGER.debug("File table font '{}': {}pt -> {}pt (userScaleFactor={}, systemScalingEnabled={}, UIResource=false)",
-                font.getFontName(), font.getSize(), scaledFont.getSize(), userScaleFactor, UIScale.isSystemScalingEnabled());
+        LOGGER.debug("File table font '{}': {}pt -> {}pt (userScaleFactor={}, displayScaleFactor={}, UIResource={})",
+                font.getFontName(), font.getSize(), scaledFont.getSize(), userScaleFactor, displayScaleFactor, font instanceof UIResource);
         return scaledFont;
+    }
+
+    /**
+     * Returns the display scale factor that the JVM does not apply to window contents itself.
+     * <p>
+     * If AWT is already scaling windows (JEP 263, e.g. Retina or Windows DPI awareness), the factor
+     * is 1 because every component, this font included, is scaled when painted. Otherwise the scale
+     * reported by the desktop is used: on GNOME, the {@code gnome.Xft/DPI} desktop property, relative
+     * to 96 DPI.
+     * </p>
+     */
+    private static float getDisplayScaleFactor() {
+        try {
+            GraphicsConfiguration configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .getDefaultScreenDevice().getDefaultConfiguration();
+            if (configuration.getDefaultTransform().getScaleX() > 1.0)
+                // AWT already scales window contents, scaling the font as well would scale it twice.
+                return 1f;
+        } catch (Exception e) {
+            LOGGER.debug("Could not determine the AWT scale factor", e);
+        }
+
+        Object xftDpi = Toolkit.getDefaultToolkit().getDesktopProperty("gnome.Xft/DPI");
+        if (xftDpi instanceof Integer) {
+            int dpi = ((Integer) xftDpi) / 1024;
+            if (dpi > 96)
+                return dpi / 96f;
+        }
+
+        return 1f;
+    }
+
+    private static boolean isFlatLafActive() {
+        return UIManager.getLookAndFeel() instanceof FlatLaf;
     }
 	
 }
