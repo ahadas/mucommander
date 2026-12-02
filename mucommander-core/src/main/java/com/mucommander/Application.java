@@ -360,6 +360,7 @@ public class Application {
             if (isFirstBoot) {
                 try {
                     com.mucommander.ui.main.WindowManager.setDefaultLookAndFeel();
+                    com.mucommander.ui.main.WindowManager.refreshUIScale();
                     String lnfClassName = UIManager.getLookAndFeel() == null ? null : UIManager.getLookAndFeel().getClass().getName();
                     LOGGER.debug("First boot: look & feel set to " + lnfClassName);
                 } catch (Exception e) {

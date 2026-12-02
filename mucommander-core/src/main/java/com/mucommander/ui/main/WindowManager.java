@@ -120,7 +120,7 @@ public class WindowManager implements WindowListener, ConfigurationListener {
             LOGGER.debug("Could load look'n feel from preferences");
         LOGGER.debug("Look & feel after applying preferences: {}", getLookAndFeelClassName());
 
-        updateDialogScaleFactor();
+        updateUIScale();
 
         MuConfigurations.addPreferencesListener(this);
 
@@ -289,6 +289,7 @@ public class WindowManager implements WindowListener, ConfigurationListener {
             LOGGER.debug("Setting look & feel to '{}', current: {}", lnfName, getLookAndFeelClassName());
             try {
                 if (currentLaF == null || !lnfName.equals(currentLaF.getClass().getName())) {
+                    UIScaling.resetLookAndFeelFontScaling();
                     UIManager.setLookAndFeel(lnfName);
                 }
             } catch (UnsupportedLookAndFeelException e) {
@@ -311,7 +312,7 @@ public class WindowManager implements WindowListener, ConfigurationListener {
 
             LOGGER.debug("Look & feel is now: {}", getLookAndFeelClassName());
 
-            updateDialogScaleFactor();
+            updateUIScale();
 
             mainFrames.forEach(MainFrame::updateFileTablesHeaderRenderer);
             mainFrames.forEach(e -> {
@@ -328,13 +329,23 @@ public class WindowManager implements WindowListener, ConfigurationListener {
     }
 
     /**
-     * Passes the current UI scale factor to dialogs, whose size constraints and insets are expressed in
-     * unscaled pixels.
+     * Applies the current UI scale factor to the look &amp; feel fonts (for look &amp; feels that do not
+     * scale them themselves, such as Metal) and to dialogs, whose size constraints and insets are
+     * expressed in unscaled pixels.
      */
-    private static void updateDialogScaleFactor() {
+    private static void updateUIScale() {
         float scaleFactor = UIScaling.getScaleFactor();
+        UIScaling.scaleLookAndFeelFonts();
         DialogToolkit.setScaleFactor(scaleFactor);
-        LOGGER.debug("Dialog scale factor: {}", scaleFactor);
+        LOGGER.debug("UI scale factor: {}", scaleFactor);
+    }
+
+    /**
+     * Re-applies the current UI scale after the look &amp; feel has been set outside of this class
+     * (e.g. the default look &amp; feel installed on first boot).
+     */
+    public static void refreshUIScale() {
+        updateUIScale();
     }
 
 

@@ -188,8 +188,10 @@ public class FocusDialog extends JDialog implements WindowListener {
         else
             DialogToolkit.fitToScreen(this);
 
+        // Minimum dimensions are not scaled: they are lower bounds that scaled content already exceeds,
+        // and scaling them would leave dialogs with too much empty space.
         if(minimumDimension!=null)
-            DialogToolkit.fitToMinDimension(this, DialogToolkit.scale(minimumDimension));
+            DialogToolkit.fitToMinDimension(this, minimumDimension);
     }
 
     /**
