@@ -47,6 +47,36 @@ import com.mucommander.commons.util.ui.helper.ScreenServices;
  */
 public class DialogToolkit {
 
+    /** Scale factor applied to dialogs' size constraints and insets, set by the UI layer. */
+    private static volatile float scaleFactor = 1f;
+
+    /**
+     * Sets the factor by which dialogs' size constraints and insets should be scaled, so that
+     * dialogs honor HiDPI displays and look &amp; feel scaling.
+     *
+     * @param factor scale factor, must be greater than 0
+     */
+    public static void setScaleFactor(float factor) {
+        if (factor > 0)
+            scaleFactor = factor;
+    }
+
+    /**
+     * Scales the given value by the dialogs' scale factor.
+     */
+    public static int scale(int value) {
+        return Math.round(value * scaleFactor);
+    }
+
+    /**
+     * Scales the given dimension by the dialogs' scale factor.
+     */
+    public static Dimension scale(Dimension dimension) {
+        if (dimension == null)
+            return null;
+        return new Dimension(scale(dimension.width), scale(dimension.height));
+    }
+
     public static boolean fitToMinDimension(Window window, Dimension minD) {
         return fitToDimension(window, minD, true);
     }

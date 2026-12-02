@@ -22,6 +22,7 @@ import com.mucommander.commons.conf.ConfigurationEvent;
 import com.mucommander.commons.conf.ConfigurationListener;
 import com.mucommander.commons.runtime.OsFamily;
 import com.mucommander.commons.runtime.OsVersion;
+import com.mucommander.commons.util.ui.dialog.DialogToolkit;
 import com.mucommander.conf.MuConfigurations;
 import com.mucommander.conf.MuPreference;
 import com.mucommander.conf.MuPreferences;
@@ -29,6 +30,7 @@ import com.mucommander.extension.ExtensionManager;
 import com.mucommander.preload.PreloadedJFrame;
 import com.mucommander.ui.main.commandbar.CommandBar;
 import com.mucommander.ui.main.frame.MainFrameBuilder;
+import com.mucommander.ui.theme.UIScaling;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -117,7 +119,9 @@ public class WindowManager implements WindowListener, ConfigurationListener {
         if(lnfName == null)
             LOGGER.debug("Could load look'n feel from preferences");
         LOGGER.debug("Look & feel after applying preferences: {}", getLookAndFeelClassName());
-        
+
+        updateDialogScaleFactor();
+
         MuConfigurations.addPreferencesListener(this);
 
         if (!additionalLafsLoaded) {    // defer loading other LAFs
@@ -307,6 +311,8 @@ public class WindowManager implements WindowListener, ConfigurationListener {
 
             LOGGER.debug("Look & feel is now: {}", getLookAndFeelClassName());
 
+            updateDialogScaleFactor();
+
             mainFrames.forEach(MainFrame::updateFileTablesHeaderRenderer);
             mainFrames.forEach(e -> {
                 SwingUtilities.updateComponentTreeUI(e.getJFrame());
@@ -319,6 +325,16 @@ public class WindowManager implements WindowListener, ConfigurationListener {
     private static String getLookAndFeelClassName() {
         LookAndFeel lookAndFeel = UIManager.getLookAndFeel();
         return lookAndFeel == null ? null : lookAndFeel.getClass().getName();
+    }
+
+    /**
+     * Passes the current UI scale factor to dialogs, whose size constraints and insets are expressed in
+     * unscaled pixels.
+     */
+    private static void updateDialogScaleFactor() {
+        float scaleFactor = UIScaling.getScaleFactor();
+        DialogToolkit.setScaleFactor(scaleFactor);
+        LOGGER.debug("Dialog scale factor: {}", scaleFactor);
     }
 
 
