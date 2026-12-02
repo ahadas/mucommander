@@ -17,13 +17,9 @@
 
 package com.mucommander.ui.theme;
 
-import com.formdev.flatlaf.FlatLaf;
-import com.formdev.flatlaf.util.UIScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.swing.UIManager;
-import javax.swing.plaf.UIResource;
 import java.awt.Color;
 import java.awt.Font;
 import java.util.WeakHashMap;
@@ -122,7 +118,7 @@ public class ThemeCache implements ThemeListener {
 
         unmatchedForeground                                = ThemeManager.getCurrentColor(Theme.FILE_TABLE_UNMATCHED_FOREGROUND_COLOR);
         unmatchedBackground                                = ThemeManager.getCurrentColor(Theme.FILE_TABLE_UNMATCHED_BACKGROUND_COLOR);
-        tableFont                                          = scaleTableFont(ThemeManager.getCurrentFont(Theme.FILE_TABLE_FONT));
+        tableFont                                          = ThemeManager.getCurrentFont(Theme.FILE_TABLE_FONT);
 
         activeOutlineColor                                 = ThemeManager.getCurrentColor(Theme.FILE_TABLE_SELECTED_OUTLINE_COLOR);
         inactiveOutlineColor                               = ThemeManager.getCurrentColor(Theme.FILE_TABLE_INACTIVE_SELECTED_OUTLINE_COLOR);
@@ -375,7 +371,7 @@ public class ThemeCache implements ThemeListener {
     	switch (event.getFontId()) {
     	case Theme.FILE_TABLE_FONT:
     		LOGGER.debug("Received file table font change event: '{}' {}pt", event.getFont().getFontName(), event.getFont().getSize());
-    		tableFont = scaleTableFont(event.getFont());
+		    tableFont = event.getFont();
     		break;
    		default:
    		    return;
@@ -383,44 +379,4 @@ public class ThemeCache implements ThemeListener {
     	fireFontChanged(event);
     }
 
-    /**
-     * Scales a theme-defined font so that the file table follows the UI scaling of the environment:
-     * FlatLaf's user scale factor (e.g. {@code flatlaf.uiScale}) and, when the JVM is not scaling
-     * windows itself, the desktop's display scale (e.g. GNOME's Xft DPI), which non-FlatLaf look &amp;
-     * feels such as Metal ignore.
-     * <p>
-     * Fonts provided by FlatLaf's default values are {@link UIResource}s and are already scaled by
-     * FlatLaf, so they are returned untouched to avoid scaling them twice.
-     * </p>
-     *
-     * @param font font to scale, may be <code>null</code>
-     * @return the scaled font, or the given font if it requires no scaling
-     */
-    public static Font scaleTableFont(Font font) {
-        if (font == null) {
-            LOGGER.debug("File table font is null, nothing to scale");
-            return null;
-        }
-
-        float userScaleFactor = UIScale.getUserScaleFactor();
-        float displayScaleFactor = UIScaling.getDisplayScaleFactor();
-        float scaleFactor = Math.max(userScaleFactor, displayScaleFactor);
-
-        if (font instanceof UIResource && isFlatLafActive()) {
-            LOGGER.debug("File table font '{}' {}pt left unscaled: provided by FlatLaf's defaults (UIResource), userScaleFactor={}, displayScaleFactor={}",
-                    font.getFontName(), font.getSize(), userScaleFactor, displayScaleFactor);
-            return font;
-        }
-
-        int scaledSize = Math.round(font.getSize() * scaleFactor);
-        Font scaledFont = scaledSize == font.getSize() ? font : font.deriveFont((float) scaledSize);
-        LOGGER.debug("File table font '{}': {}pt -> {}pt (userScaleFactor={}, displayScaleFactor={}, UIResource={})",
-                font.getFontName(), font.getSize(), scaledFont.getSize(), userScaleFactor, displayScaleFactor, font instanceof UIResource);
-        return scaledFont;
-    }
-
-    private static boolean isFlatLafActive() {
-        return UIManager.getLookAndFeel() instanceof FlatLaf;
-    }
-	
 }

@@ -1833,7 +1833,7 @@ public class FileTable extends JTable implements MouseListener, MouseMotionListe
     public void fontChanged(FontChangedEvent event) {
         if(event.getFontId() == Theme.FILE_TABLE_FONT) {
             // Changes filename editor's font
-            Font editorFont = ThemeCache.scaleTableFont(event.getFont());
+            Font editorFont = event.getFont();
             filenameEditor.filenameField.setFont(editorFont);
             LOGGER.debug("File table font changed: event font '{}' {}pt, filename editor font {}pt, row height {}",
                     event.getFont().getFontName(), event.getFont().getSize(), editorFont.getSize(), getRowHeight());

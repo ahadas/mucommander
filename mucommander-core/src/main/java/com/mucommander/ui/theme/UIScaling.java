@@ -17,17 +17,23 @@
 
 package com.mucommander.ui.theme;
 
+import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.util.UIScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.UIManager;
+import javax.swing.plaf.UIResource;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
 import java.awt.Toolkit;
 
 /**
  * Determines the factor by which UI elements whose size is chosen by muCommander (theme fonts,
- * file icons) should be scaled.
+ * icons, explicit dimensions) should be scaled.
  * <p>
  * Two sources are combined:
  * <ul>
@@ -43,6 +49,9 @@ import java.awt.Toolkit;
 public final class UIScaling {
     private static final Logger LOGGER = LoggerFactory.getLogger(UIScaling.class);
 
+    /** Cached display scale factor, -1 until computed. The display scale does not change during a session. */
+    private static volatile float displayScaleFactor = -1;
+
     private UIScaling() {
     }
 
@@ -51,6 +60,71 @@ public final class UIScaling {
      */
     public static float getScaleFactor() {
         return Math.max(UIScale.getUserScaleFactor(), getDisplayScaleFactor());
+    }
+
+    /**
+     * Scales the given dimension by the factor returned by {@link #getScaleFactor()}.
+     */
+    public static int scale(int value) {
+        return Math.round(value * getScaleFactor());
+    }
+
+    /**
+     * Scales the given dimension by the factor returned by {@link #getScaleFactor()}.
+     */
+    public static float scale(float value) {
+        return value * getScaleFactor();
+    }
+
+    /**
+     * Scales the given dimension by the factor returned by {@link #getScaleFactor()}.
+     */
+    public static Dimension scale(Dimension dimension) {
+        if (dimension == null)
+            return null;
+        return new Dimension(scale(dimension.width), scale(dimension.height));
+    }
+
+    /**
+     * Scales the given insets by the factor returned by {@link #getScaleFactor()}.
+     */
+    public static Insets scale(Insets insets) {
+        if (insets == null)
+            return null;
+        return new Insets(scale(insets.top), scale(insets.left), scale(insets.bottom), scale(insets.right));
+    }
+
+    /**
+     * Scales a font so that it follows the UI scaling of the environment.
+     * <p>
+     * Fonts provided by FlatLaf's default values are {@link UIResource}s and are already scaled by
+     * FlatLaf, so they are returned untouched to avoid scaling them twice. Non-FlatLaf look &amp;
+     * feels, on the other hand, may not scale their fonts at all (e.g. Metal on GNOME with Xft DPI),
+     * so their fonts are scaled as well.
+     * </p>
+     *
+     * @param font font to scale, may be <code>null</code>
+     * @return the scaled font, or the given font if it requires no scaling
+     */
+    public static Font scaleFont(Font font) {
+        if (font == null)
+            return null;
+
+        float scaleFactor = getScaleFactor();
+        if (scaleFactor == 1f)
+            return font;
+
+        if (font instanceof UIResource && UIManager.getLookAndFeel() instanceof FlatLaf) {
+            LOGGER.trace("Font '{}' {}pt left unscaled: provided by FlatLaf's defaults", font.getFontName(), font.getSize());
+            return font;
+        }
+
+        int scaledSize = Math.round(font.getSize() * scaleFactor);
+        if (scaledSize == font.getSize())
+            return font;
+
+        LOGGER.trace("Font '{}' scaled from {}pt to {}pt (scale factor {})", font.getFontName(), font.getSize(), scaledSize, scaleFactor);
+        return font.deriveFont((float) scaledSize);
     }
 
     /**
@@ -63,6 +137,14 @@ public final class UIScaling {
      * </p>
      */
     public static float getDisplayScaleFactor() {
+        if (displayScaleFactor >= 0)
+            return displayScaleFactor;
+
+        displayScaleFactor = computeDisplayScaleFactor();
+        return displayScaleFactor;
+    }
+
+    private static float computeDisplayScaleFactor() {
         try {
             GraphicsConfiguration configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
                     .getDefaultScreenDevice().getDefaultConfiguration();
